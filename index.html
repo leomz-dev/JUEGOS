@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Agarra a Ela</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --purple-deep:    #12082a;
+      --purple-night:   #1a0e3d;
+      --purple-dark:    #2a1558;
+      --purple-mid:     #4a2d8a;
+      --purple-panel:   #5c3a9e;
+      --purple-light:   #9b7fd4;
+      --purple-lavender:#c8b0f0;
+      --pink-neon:      #ff6eb4;
+      --pink-hot:       #ff4da6;
+      --pink-soft:      #ffb8dc;
+      --pink-glow:      rgba(255, 110, 180, 0.55);
+      --text-light:     #f0e6ff;
+      --safe-top:       env(safe-area-inset-top, 0px);
+      --safe-bottom:    env(safe-area-inset-bottom, 0px);
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Press Start 2P', monospace;
+      color: var(--text-light);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: calc(10px + var(--safe-top)) 10px calc(10px + var(--safe-bottom));
+      background: var(--purple-deep);
+    }
+
+    /* ── Fondo arcade: cielo estrellado + grid synthwave ─────── */
+    .arcade-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .arcade-bg__sky {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #1a0e42 0%, #2a1558 55%, #3d1f6e 100%);
+    }
+
+    .arcade-bg__grid {
+      position: absolute;
+      bottom: 0;
+      left: -50%;
+      width: 200%;
+      height: 42%;
+      background:
+        linear-gradient(transparent 0%, rgba(18, 8, 42, 0.3) 100%),
+        repeating-linear-gradient(90deg, transparent, transparent 38px, rgba(155, 127, 212, 0.35) 38px, rgba(155, 127, 212, 0.35) 40px),
+        repeating-linear-gradient(0deg, transparent, transparent 38px, rgba(155, 127, 212, 0.35) 38px, rgba(155, 127, 212, 0.35) 40px);
+      transform: perspective(200px) rotateX(55deg);
+      transform-origin: bottom center;
+    }
+
+    .arcade-bg__moon {
+      position: absolute;
+      top: 6%;
+      right: 12%;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--purple-lavender);
+      box-shadow: 0 0 20px rgba(200, 176, 240, 0.5);
+    }
+
+    .arcade-bg__moon::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 10px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #2a1558;
+    }
+
+    .pixel-star {
+      position: absolute;
+      color: var(--purple-lavender);
+      font-size: 8px;
+      opacity: 0.7;
+      animation: twinkle 2.5s ease infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.3; }
+      50%      { opacity: 1; }
+    }
+
+    /* ── Panel arcade con borde biselado ─────────────────────── */
+    .arcade-panel {
+      background: linear-gradient(180deg, #4e3088 0%, #3a2270 100%);
+      border: 3px solid var(--purple-light);
+      border-radius: 18px;
+      box-shadow:
+        inset 0 0 0 2px var(--purple-dark),
+        inset 0 2px 8px rgba(255, 255, 255, 0.08),
+        0 0 18px rgba(155, 127, 212, 0.25);
+    }
+
+    /* ── Contenedor principal ────────────────────────────────── */
+    .game-wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .game-wrapper.is-hidden { visibility: hidden; }
+
+    /* ── Cabecera título ─────────────────────────────────────── */
+    .title-panel {
+      text-align: center;
+      padding: 14px 12px 12px;
+      flex-shrink: 0;
+    }
+
+    .title-panel__icon {
+      width: 36px;
+      height: 36px;
+      margin: 0 auto 8px;
+    }
+
+    .title-panel h1 {
+      font-size: clamp(0.62rem, 3.2vw, 0.78rem);
+      line-height: 1.7;
+      color: var(--purple-lavender);
+      text-shadow:
+        2px 2px 0 var(--pink-hot),
+        -1px -1px 0 #fff,
+        0 0 14px var(--pink-glow);
+      letter-spacing: 0.04em;
+    }
+
+    /* ── HUD nivel / vidas ───────────────────────────────────── */
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      flex-shrink: 0;
+    }
+
+    .hud__block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-width: 70px;
+    }
+
+    .hud__label {
+      font-size: 0.42rem;
+      color: var(--purple-lavender);
+      letter-spacing: 0.06em;
+    }
+
+    .hud__value {
+      font-size: 0.85rem;
+      color: #fff;
+      text-shadow: 0 0 8px var(--pink-glow);
+    }
+
+    .hud__divider {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .hud__lives {
+      display: flex;
+      gap: 5px;
+    }
+
+    .life {
+      width: 20px;
+      height: 20px;
+      transition: opacity 0.3s, transform 0.2s;
+      filter: drop-shadow(0 0 4px var(--pink-glow));
+    }
+
+    .life--lost {
+      opacity: 0.15;
+      transform: scale(0.65);
+      filter: none;
+    }
+
+    /* ── Tablero de juego ────────────────────────────────────── */
+    .game-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      min-height: 0;
+    }
+
+    .board-panel {
+      width: 100%;
+      padding: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Patrón decorativo corazones/estrellas en el tablero */
+    .board-panel::before {
+      content: '♥ ✦ ♥ ✦ ♥ ✦ ♥ ✦';
+      position: absolute;
+      inset: 0;
+      font-size: 0.45rem;
+      color: rgba(200, 176, 240, 0.12);
+      display: flex;
+      flex-wrap: wrap;
+      align-content: space-around;
+      justify-content: space-around;
+      padding: 8px;
+      pointer-events: none;
+      letter-spacing: 0.5em;
+      line-height: 2.5;
+    }
+
+    .board {
+      width: 100%;
+      display: grid;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+      --pop-duration: 0.18s;
+    }
+
+    .board[data-count="3"] { grid-template-columns: repeat(3, 1fr); }
+    .board[data-count="4"] { grid-template-columns: repeat(2, 1fr); }
+    .board[data-count="5"] { grid-template-columns: repeat(3, 1fr); }
+    .board[data-count="6"] { grid-template-columns: repeat(3, 1fr); }
+    /* 3 columnas en niveles altos = huecos más grandes y fáciles de tocar en móvil */
+    .board[data-count="7"],
+    .board[data-count="8"],
+    .board[data-count="9"] { grid-template-columns: repeat(3, 1fr); }
+
+    .board[data-layout="a"] .hole:nth-child(even) { transform: translateY(5px); }
+    .board[data-layout="b"] .hole:nth-child(odd)  { transform: translateY(5px); }
+    .board[data-layout="c"] .hole:nth-child(3n+2) { transform: translateY(-3px); }
+
+    /* ── Hueco pixel-art morado ──────────────────────────────── */
+    .hole {
+      position: relative;
+      aspect-ratio: 1;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+      overflow: visible;
+    }
+
+    .hole__ground {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .hole__img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Ela — por delante del hueco, asoma hacia arriba */
+    .hole__target {
+      position: absolute;
+      bottom: 28%;
+      left: 50%;
+      transform: translateX(-50%) translateY(70%);
+      width: 64%;
+      height: 82%;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: transform var(--pop-duration) cubic-bezier(0.34, 1.56, 0.64, 1),
+                  opacity 0.1s ease,
+                  visibility 0.1s ease;
+      z-index: 2;
+    }
+
+    .hole__target.is-visible {
+      transform: translateX(-50%) translateY(0%);
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .hole__target.is-hit {
+      transform: translateX(-50%) translateY(-55%) scale(0.75);
+      opacity: 0;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .hole__target-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: bottom center;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3));
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .sprite-icon {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Efectos de golpe */
+    .hole.is-whacked::after {
+      content: '★';
+      position: absolute;
+      top: 8%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.2rem;
+      color: var(--pink-neon);
+      text-shadow: 0 0 8px var(--pink-glow);
+      animation: fx-pop 0.35s ease forwards;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hole.is-wrong::after {
+      content: '✗';
+      position: absolute;
+      top: 8%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.1rem;
+      color: var(--pink-hot);
+      text-shadow: 0 0 8px var(--pink-glow);
+      animation: fx-pop 0.35s ease forwards;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hole.is-wrong { animation: wrong-shake 0.35s ease; }
+
+    @keyframes fx-pop {
+      0%   { transform: translateX(-50%) scale(0.4); opacity: 1; }
+      100% { transform: translateX(-50%) scale(1.5); opacity: 0; }
+    }
+
+    @keyframes wrong-shake {
+      0%, 100% { transform: translateX(0); }
+      25%       { transform: translateX(-3px); }
+      75%       { transform: translateX(3px); }
+    }
+
+    /* ── Footer instrucciones ────────────────────────────────── */
+    .footer-panel {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      padding: 10px;
+      flex-shrink: 0;
+    }
+
+    .footer-panel__text {
+      flex: 1;
+      font-size: 0.38rem;
+      line-height: 1.9;
+      color: var(--purple-lavender);
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+    }
+
+    .footer-panel__text span {
+      color: var(--pink-soft);
+    }
+
+    /* ── Botón START arcade ──────────────────────────────────── */
+    .btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.55rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--purple-dark);
+      background: linear-gradient(180deg, #fff 0%, var(--pink-soft) 45%, var(--pink-neon) 100%);
+      border: 3px solid #fff;
+      border-radius: 12px;
+      padding: 14px 18px;
+      cursor: pointer;
+      box-shadow:
+        inset 0 -3px 0 var(--pink-hot),
+        0 4px 0 #9b3070,
+        0 0 16px var(--pink-glow);
+      transition: transform 0.08s, box-shadow 0.08s;
+      touch-action: manipulation;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn::after {
+      content: '▶';
+      font-size: 0.5rem;
+    }
+
+    .btn:active {
+      transform: translateY(3px);
+      box-shadow:
+        inset 0 -1px 0 var(--pink-hot),
+        0 1px 0 #9b3070,
+        0 0 8px var(--pink-glow);
+    }
+
+    .btn--wide {
+      width: 100%;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    .btn--no-icon::after { content: none; }
+
+    /* ── Overlays ────────────────────────────────────────────── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(18, 8, 42, 0.92);
+      z-index: 100;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .overlay.is-active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .overlay__card {
+      width: 100%;
+      max-width: 340px;
+      padding: 28px 20px;
+      text-align: center;
+    }
+
+    .overlay__icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 14px;
+    }
+
+    .overlay h2 {
+      font-size: 0.72rem;
+      line-height: 1.8;
+      color: var(--purple-lavender);
+      text-shadow: 2px 2px 0 var(--pink-hot), 0 0 12px var(--pink-glow);
+      margin-bottom: 14px;
+    }
+
+    .overlay p {
+      font-size: 0.42rem;
+      line-height: 2;
+      color: var(--purple-lavender);
+      margin-bottom: 8px;
+    }
+
+    /* Banner transición entre niveles */
+    .transition-banner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.85);
+      z-index: 90;
+      padding: 18px 22px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 92%;
+      text-align: center;
+    }
+
+    .transition-banner.is-active {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .transition-banner p {
+      font-size: 0.48rem;
+      line-height: 1.9;
+      color: var(--pink-soft);
+      text-shadow: 0 0 10px var(--pink-glow);
+      margin: 0;
+    }
+
+    .transition-banner__keyword {
+      margin-top: 14px !important;
+      padding-top: 12px;
+      border-top: 2px dashed rgba(200, 176, 240, 0.35);
+      font-size: 0.42rem !important;
+      color: var(--purple-lavender) !important;
+      text-shadow: 0 0 8px var(--pink-glow);
+    }
+
+    .transition-banner__keyword strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 0.55rem;
+      color: #fff;
+      letter-spacing: 0.08em;
+    }
+
+    /* ── Pantalla frase clave ────────────────────────────────── */
+    .phrase-input {
+      width: 100%;
+      margin: 14px 0 10px;
+      padding: 12px 14px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.45rem;
+      text-align: center;
+      text-transform: uppercase;
+      color: #fff;
+      background: var(--purple-night);
+      border: 3px solid var(--purple-light);
+      border-radius: 10px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+      outline: none;
+    }
+
+    .phrase-input:focus {
+      border-color: var(--pink-neon);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4), 0 0 12px var(--pink-glow);
+    }
+
+    .phrase-error {
+      min-height: 1.6em;
+      font-size: 0.38rem;
+      line-height: 1.8;
+      color: var(--pink-hot);
+      margin-bottom: 10px;
+    }
+
+    .phrase-success {
+      margin-top: 14px;
+      padding: 14px 12px;
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      pointer-events: none;
+      border-color: var(--pink-neon);
+      box-shadow: 0 0 20px var(--pink-glow);
+    }
+
+    .phrase-success.is-active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .phrase-success p {
+      font-size: 0.42rem;
+      line-height: 2;
+      color: var(--pink-soft);
+      margin: 0;
+    }
+
+    .phrase-hint {
+      font-size: 0.38rem !important;
+      color: var(--purple-lavender) !important;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Fondo arcade -->
+  <div class="arcade-bg" aria-hidden="true">
+    <div class="arcade-bg__sky"></div>
+    <div class="arcade-bg__moon"></div>
+    <div class="arcade-bg__grid"></div>
+    <div id="stars"></div>
+  </div>
+
+  <!-- Juego activo -->
+  <div class="game-wrapper is-hidden" id="gameWrapper">
+    <header class="title-panel arcade-panel">
+      <div class="title-panel__icon" id="titleIcon"></div>
+      <h1>AGARRA<br>A ELA</h1>
+    </header>
+
+    <div class="hud arcade-panel">
+      <div class="hud__block">
+        <span class="hud__label">NIVEL</span>
+        <span class="hud__value" id="levelDisplay">1</span>
+      </div>
+      <div class="hud__divider" id="hudHeart"></div>
+      <div class="hud__block">
+        <span class="hud__label">VIDAS</span>
+        <div class="hud__lives" id="livesDisplay" aria-label="Vidas restantes"></div>
+      </div>
+    </div>
+
+    <div class="game-area">
+      <div class="board-panel arcade-panel">
+        <div class="board" id="board" data-count="3" data-layout="a"></div>
+      </div>
+    </div>
+
+    <footer class="footer-panel arcade-panel">
+      <p class="footer-panel__text">
+        ¡AGARRA A ELA!<br>
+        <span>NO TE EQUIVOQUES<br>O PERDERÁS UNA VIDA</span>
+      </p>
+    </footer>
+  </div>
+
+  <!-- Transición entre niveles -->
+  <div class="transition-banner arcade-panel" id="transitionBanner" role="status" aria-live="polite">
+    <p id="transitionText"></p>
+    <p class="transition-banner__keyword" id="transitionKeyword"></p>
+  </div>
+
+  <!-- Verificación frase clave -->
+  <div class="overlay" id="phraseOverlay">
+    <div class="overlay__card arcade-panel">
+      <h2>ESCRIBE LA<br>FRASE CLAVE</h2>
+      <p class="phrase-hint">Escribe la frase completa con todas las palabras que descubriste.</p>
+      <input type="text" id="phraseInput" class="phrase-input"
+             autocomplete="off" autocapitalize="characters" spellcheck="false"
+             enterkeyhint="done" placeholder="TU FRASE...">
+      <p class="phrase-error" id="phraseError" aria-live="polite"></p>
+      <button class="btn btn--no-icon" id="phraseSubmitBtn">CONFIRMAR</button>
+      <div class="phrase-success arcade-panel" id="phraseSuccess">
+        <p id="phraseSuccessMsg"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pantalla inicio -->
+  <div class="overlay is-active" id="startOverlay">
+    <div class="overlay__card arcade-panel">
+      <div class="overlay__icon" id="startIcon"></div>
+      <h2>AGARRA<br>A ELA</h2>
+      <p>Agarra a Ela cuando asoma.<br>¡Cuidado con el hueco equivocado!<br>Cada nivel: más huecos y menos tiempo.</p>
+      <button class="btn btn--wide btn--no-icon" id="startBtn">START</button>
+    </div>
+  </div>
+
+  <!-- Victoria (frase correcta al final) -->
+  <div class="overlay" id="winOverlay">
+    <div class="overlay__card arcade-panel">
+      <div class="overlay__icon" id="winIcon"></div>
+      <h2>MUY BIEN MI AMOR LO LOGRASTEEEE</h2>
+      <p>Hola mi amor, te amo mucho, quiero que sepas que eres la mejor del mundo, hice este jueg para ti, espero que te guste, y te hayas divertido jugandolo, se que ultimamente no ha sido facil pero deseo desde lo mas profundo de mi cora, que a pesar de las mil adversidades nos sigamos eligiendo. te amo mucho demasiado infinitoooooo. <3</p>
+      <button class="btn btn--wide btn--no-icon" id="winRestartBtn">START</button>
+    </div>
+  </div>
+
+  <!-- Game Over -->
+  <div class="overlay" id="gameOverOverlay">
+    <div class="overlay__card arcade-panel">
+      <div class="overlay__icon" id="gameOverIcon"></div>
+      <h2>GAME OVER</h2>
+      <p id="gameOverText">Llegaste al nivel 1</p>
+      <button class="btn btn--wide btn--no-icon" id="restartBtn">START</button>
+    </div>
+  </div>
+
+  <script>
+    /* ═══════════════════════════════════════════════════════════
+       AGARRA A ELA — Lógica principal
+    ═══════════════════════════════════════════════════════════ */
+
+    const INITIAL_HOLES = 3;
+    const MAX_HOLES     = 9;
+    const TRANSITION_MS = 5000;
+    const TOTAL_LIVES   = 3;
+    const PHRASE_SUCCESS_MS = 2800;
+
+    // Palabras que se revelan al completar cada nivel (forman la frase completa)
+    const PHRASE_WORDS = [
+      'FELICES', '7', 'MESES', 'MI', 'AMOR', 'ERES', 'LA', 'MEJOR', 'NOVIA'
+    ];
+
+    const FINAL_PHRASE_MSG = 'MUY BIEEEN LO LOGRASTE MI AMOR, TE AMO MUCHO';
+
+    // Huecos por nivel — sube de a uno en los niveles finales
+    const HOLES_BY_LEVEL     = [3, 4, 5, 5, 6, 6, 7, 8, 9];
+
+    // Tiempo tappable (ms) — reloj arranca cuando Ela ya es visible
+    // Niveles 7-9: curva más suave para que el final sea difícil pero justo
+    const VISIBLE_BY_LEVEL   = [2400, 1650, 1250, 1000, 850, 750, 720, 700, 680];
+    const SPAWN_MIN_BY_LEVEL = [600, 400, 300, 220, 180, 160, 150, 145, 140];
+    const SPAWN_MAX_BY_LEVEL = [1100, 750, 580, 450, 380, 320, 300, 290, 280];
+    const POP_SPEED_BY_LEVEL = [0.18, 0.16, 0.14, 0.13, 0.12, 0.11, 0.10, 0.10, 0.10];
+    const LAYOUTS = ['a', 'b', 'c'];
+
+    const state = {
+      level: 1,
+      lives: TOTAL_LIVES,
+      holes: INITIAL_HOLES,
+      visibleTime: VISIBLE_BY_LEVEL[0],
+      spawnDelayMin: SPAWN_MIN_BY_LEVEL[0],
+      spawnDelayMax: SPAWN_MAX_BY_LEVEL[0],
+      activeHole: null,
+      targetEl: null,
+      lastHole: null,
+      targetTimer: null,
+      spawnTimer: null,
+      isPlaying: false,
+      isTransitioning: false,
+      isPaused: false,
+    };
+
+    const board            = document.getElementById('board');
+    const levelDisplay     = document.getElementById('levelDisplay');
+    const livesDisplay     = document.getElementById('livesDisplay');
+    const gameWrapper      = document.getElementById('gameWrapper');
+    const startOverlay     = document.getElementById('startOverlay');
+    const gameOverOverlay  = document.getElementById('gameOverOverlay');
+    const gameOverText     = document.getElementById('gameOverText');
+    const transitionBanner  = document.getElementById('transitionBanner');
+    const transitionText    = document.getElementById('transitionText');
+    const transitionKeyword = document.getElementById('transitionKeyword');
+    const phraseOverlay     = document.getElementById('phraseOverlay');
+    const phraseInput       = document.getElementById('phraseInput');
+    const phraseError       = document.getElementById('phraseError');
+    const phraseSubmitBtn   = document.getElementById('phraseSubmitBtn');
+    const phraseSuccess     = document.getElementById('phraseSuccess');
+    const phraseSuccessMsg  = document.getElementById('phraseSuccessMsg');
+    const winOverlay        = document.getElementById('winOverlay');
+    const winRestartBtn     = document.getElementById('winRestartBtn');
+    const startBtn          = document.getElementById('startBtn');
+    const restartBtn        = document.getElementById('restartBtn');
+
+    /* ── Rutas de sprites ────────────────────────────────────── */
+    const SPRITE_ELA   = 'assets/ela.png';
+    const SPRITE_HOLE  = 'assets/hueco.png';
+    const ELA_IMG_TAG  = `<img src="${SPRITE_ELA}" alt="" class="hole__target-img" draggable="false">`;
+    const HOLE_IMG_TAG = `<img src="${SPRITE_HOLE}" alt="" class="hole__img" draggable="false">`;
+    const ELA_ICON_TAG = `<img src="${SPRITE_ELA}" alt="" class="sprite-icon" draggable="false">`;
+
+    // Corazón rosa pixel (UI)
+    const HEART_SVG = `<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+      <rect x="2" y="4" width="4" height="4" fill="#ff6eb4"/><rect x="10" y="4" width="4" height="4" fill="#ff6eb4"/>
+      <rect x="0" y="6" width="16" height="4" fill="#ff6eb4"/>
+      <rect x="2" y="10" width="12" height="2" fill="#ff6eb4"/>
+      <rect x="4" y="12" width="8" height="2" fill="#ff6eb4"/>
+      <rect x="6" y="14" width="4" height="2" fill="#ff6eb4"/>
+    </svg>`;
+
+    /* ── Inicialización visual ─────────────────────────────── */
+
+    function injectIcon(el) {
+      if (el) el.innerHTML = ELA_ICON_TAG;
+    }
+
+    function createStars() {
+      const container = document.getElementById('stars');
+      const chars = ['✦', '·', '✧', '·'];
+      for (let i = 0; i < 35; i++) {
+        const star = document.createElement('span');
+        star.className = 'pixel-star';
+        star.textContent = chars[i % chars.length];
+        star.style.left = `${Math.random() * 100}%`;
+        star.style.top  = `${Math.random() * 65}%`;
+        star.style.animationDelay = `${Math.random() * 2.5}s`;
+        container.appendChild(star);
+      }
+    }
+
+    function renderBoard() {
+      board.innerHTML = '';
+      board.dataset.count  = state.holes;
+      board.dataset.layout = LAYOUTS[(state.level - 1) % LAYOUTS.length];
+
+      for (let i = 0; i < state.holes; i++) {
+        const hole = document.createElement('div');
+        hole.className = 'hole';
+        hole.dataset.index = i;
+        hole.innerHTML = `<div class="hole__ground">${HOLE_IMG_TAG}</div>`;
+        hole.addEventListener('pointerdown', onHolePointerDown, { passive: true });
+        board.appendChild(hole);
+      }
+    }
+
+    function updateLivesDisplay() {
+      livesDisplay.innerHTML = '';
+      for (let i = 0; i < TOTAL_LIVES; i++) {
+        const life = document.createElement('div');
+        life.className = 'life' + (i >= state.lives ? ' life--lost' : '');
+        life.innerHTML = HEART_SVG;
+        livesDisplay.appendChild(life);
+      }
+    }
+
+    function updateLevelDisplay() {
+      levelDisplay.textContent = state.level;
+    }
+
+    /* ── Escala de dificultad ────────────────────────────────── */
+
+    function levelIndex(level) {
+      return Math.min(level - 1, VISIBLE_BY_LEVEL.length - 1);
+    }
+
+    function applyLevelDifficulty(level) {
+      const idx = levelIndex(level);
+      state.holes = HOLES_BY_LEVEL[idx];
+      state.visibleTime = VISIBLE_BY_LEVEL[idx];
+      state.spawnDelayMin = SPAWN_MIN_BY_LEVEL[idx];
+      state.spawnDelayMax = SPAWN_MAX_BY_LEVEL[idx];
+      board.style.setProperty('--pop-duration', `${POP_SPEED_BY_LEVEL[idx]}s`);
+    }
+
+    /* ── Aparición de Ela ────────────────────────────────────── */
+
+    function scheduleTargetSpawn() {
+      clearTimeout(state.spawnTimer);
+      const range = state.spawnDelayMax - state.spawnDelayMin;
+      const delay = state.spawnDelayMin + Math.random() * range;
+      state.spawnTimer = setTimeout(showTarget, delay);
+    }
+
+    function showTarget() {
+      if (!state.isPlaying || state.isTransitioning || state.isPaused) return;
+
+      hideTarget();
+
+      let index;
+      const prevHole = state.lastHole;
+      do {
+        index = Math.floor(Math.random() * state.holes);
+      } while (index === prevHole && state.holes > 1);
+
+      const hole = board.querySelector(`.hole[data-index="${index}"]`);
+      if (!hole) return;
+
+      const targetEl = document.createElement('div');
+      targetEl.className = 'hole__target';
+      targetEl.innerHTML = ELA_IMG_TAG;
+      hole.appendChild(targetEl);
+
+      state.activeHole = index;
+      state.targetEl = targetEl;
+      state.lastHole = index;
+
+      // El temporizador empieza cuando Ela ya es tocable, no durante la animación
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          targetEl.classList.add('is-visible');
+          clearTimeout(state.targetTimer);
+          state.targetTimer = setTimeout(onTargetMissed, state.visibleTime);
+        });
+      });
+    }
+
+    function hideTarget() {
+      if (state.targetEl) {
+        state.targetEl.remove();
+        state.targetEl = null;
+      }
+      state.activeHole = null;
+      clearTimeout(state.targetTimer);
+    }
+
+    /* ── Toques / golpes ─────────────────────────────────────── */
+
+    function loseLife() {
+      state.lives--;
+      updateLivesDisplay();
+      if (state.lives <= 0) endGame();
+    }
+
+    function onHolePointerDown(e) {
+      if (!state.isPlaying || state.isTransitioning || state.isPaused) return;
+
+      const hole = e.currentTarget;
+      const index = parseInt(hole.dataset.index, 10);
+
+      if (state.activeHole === null || !state.targetEl?.classList.contains('is-visible')) return;
+
+      if (index === state.activeHole) {
+        onTargetHit(hole);
+      } else {
+        onWrongHit(hole);
+      }
+    }
+
+    function onWrongHit(holeEl) {
+      holeEl.classList.add('is-wrong');
+      setTimeout(() => holeEl.classList.remove('is-wrong'), 400);
+      loseLife();
+    }
+
+    function onTargetHit(holeEl) {
+      const targetEl = state.targetEl;
+      if (!targetEl) return;
+      state.isPaused = true;
+      clearTimeout(state.targetTimer);
+      clearTimeout(state.spawnTimer);
+
+      targetEl.classList.add('is-hit');
+      holeEl.classList.add('is-whacked');
+      setTimeout(() => holeEl.classList.remove('is-whacked'), 400);
+      setTimeout(() => advanceLevel(), 300);
+    }
+
+    function onTargetMissed() {
+      if (!state.isPlaying || state.isTransitioning) return;
+      hideTarget();
+      scheduleTargetSpawn();
+    }
+
+    /* ── Frase clave entre niveles ───────────────────────────── */
+
+    /** Normaliza lo que escribe el jugador para comparar */
+    function normalizePhrase(text) {
+      return text.trim().toUpperCase().replace(/\s+/g, ' ');
+    }
+
+    /** Frase completa que el jugador debe escribir al final */
+    function getFullPhrase() {
+      return PHRASE_WORDS.join(' ');
+    }
+
+    /** Pantalla final: escribir la frase completa */
+    function showFinalPhraseChallenge() {
+      phraseError.textContent = '';
+      phraseSuccess.classList.remove('is-active');
+      phraseInput.value = '';
+      phraseOverlay.classList.add('is-active');
+      setTimeout(() => phraseInput.focus(), 300);
+    }
+
+    /** Valida la frase completa al final del juego */
+    function checkPhrase() {
+      const typed = normalizePhrase(phraseInput.value);
+
+      if (typed !== getFullPhrase()) {
+        phraseSuccess.classList.remove('is-active');
+        phraseError.textContent = '¡FRASE INCORRECTA! INTENTA DE NUEVO';
+        return;
+      }
+
+      phraseError.textContent = '';
+      phraseSuccessMsg.textContent = FINAL_PHRASE_MSG;
+      phraseSuccess.classList.add('is-active');
+
+      setTimeout(() => {
+        phraseOverlay.classList.remove('is-active');
+        phraseSuccess.classList.remove('is-active');
+        showVictory();
+      }, PHRASE_SUCCESS_MS);
+    }
+
+    /** Victoria: completó todos los niveles y la frase clave */
+    function showVictory() {
+      state.isPlaying = false;
+      state.isTransitioning = false;
+      state.isPaused = false;
+      clearTimeout(state.targetTimer);
+      clearTimeout(state.spawnTimer);
+      hideTarget();
+      winOverlay.classList.add('is-active');
+    }
+
+    /** Inicia el siguiente nivel tras superar la frase clave */
+    function startNextLevel(nextLevel) {
+      state.level = nextLevel;
+      applyLevelDifficulty(state.level);
+      updateLevelDisplay();
+      renderBoard();
+      state.isTransitioning = false;
+      state.isPaused = false;
+      scheduleTargetSpawn();
+    }
+
+    /* ── Progresión de niveles ───────────────────────────────── */
+
+    function advanceLevel() {
+      hideTarget();
+      state.isTransitioning = true;
+      state.isPaused = true;
+
+      const completedLevel = state.level;
+      const nextLevel = state.level + 1;
+      const diffMsg = nextLevel >= 2 ? '\n¡MÁS HUECOS Y MENOS TIEMPO!' : '';
+      const keyword = PHRASE_WORDS[completedLevel - 1] || '';
+
+      const isFinalLevel = completedLevel >= PHRASE_WORDS.length;
+      transitionText.textContent = isFinalLevel
+        ? `¡LA AGARRASTE!\n¡COMPLETASTE TODOS LOS NIVELES!`
+        : `¡LA AGARRASTE!\nVIENE EL NIVEL ${nextLevel}...${diffMsg}`;
+      transitionKeyword.innerHTML = keyword
+        ? `LA PALABRA CLAVE DE ESTE NIVEL ES:<strong>${keyword}</strong>`
+        : '';
+      transitionBanner.classList.add('is-active');
+
+      setTimeout(() => {
+        transitionBanner.classList.remove('is-active');
+        if (completedLevel >= PHRASE_WORDS.length) {
+          showFinalPhraseChallenge();
+        } else {
+          startNextLevel(nextLevel);
+        }
+      }, TRANSITION_MS);
+    }
+
+    /* ── Flujo del juego ─────────────────────────────────────── */
+
+    function startGame() {
+      clearTimeout(state.targetTimer);
+      clearTimeout(state.spawnTimer);
+
+      Object.assign(state, {
+        level: 1,
+        lives: TOTAL_LIVES,
+        activeHole: null,
+        targetEl: null,
+        lastHole: null,
+        targetTimer: null,
+        spawnTimer: null,
+        isPlaying: true,
+        isTransitioning: false,
+        isPaused: false,
+      });
+
+      applyLevelDifficulty(1);
+      startOverlay.classList.remove('is-active');
+      gameOverOverlay.classList.remove('is-active');
+      winOverlay.classList.remove('is-active');
+      phraseOverlay.classList.remove('is-active');
+      phraseSuccess.classList.remove('is-active');
+      transitionBanner.classList.remove('is-active');
+      gameWrapper.classList.remove('is-hidden');
+
+      updateLevelDisplay();
+      updateLivesDisplay();
+      renderBoard();
+      scheduleTargetSpawn();
+    }
+
+    function endGame() {
+      state.isPlaying = false;
+      clearTimeout(state.targetTimer);
+      clearTimeout(state.spawnTimer);
+      hideTarget();
+      gameOverText.textContent = `Llegaste al nivel ${state.level}.\n¡Inténtalo de nuevo!`;
+      gameOverOverlay.classList.add('is-active');
+    }
+
+    startBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); startGame(); });
+    restartBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); startGame(); });
+    winRestartBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); startGame(); });
+
+    phraseSubmitBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      checkPhrase();
+    });
+
+    phraseInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        checkPhrase();
+      }
+    });
+
+    document.addEventListener('touchmove', (e) => {
+      if (state.isPlaying) e.preventDefault();
+    }, { passive: false });
+
+    injectIcon(document.getElementById('titleIcon'));
+    injectIcon(document.getElementById('startIcon'));
+    injectIcon(document.getElementById('gameOverIcon'));
+    injectIcon(document.getElementById('winIcon'));
+    document.getElementById('hudHeart').innerHTML = HEART_SVG;
+    createStars();
+  </script>
+</body>
+</html>
